@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<title>Правила лута статика</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: one column (max 1040px). Headline comparison (30 dots vs 30 dots at week 3) → plain-words explanation → how the set builds → live calculator (line chart, stats, heatmaps by armor) → rules → improvements. */
+:root {
+  --bg: #f3f2f8; --surface: #ffffff; --surface-2: #ebe9f3;
+  --ink: #1c1a29; --muted: #5b5870; --faint: #8a879c; --line: #dcd9e6;
+  --accent: #94600c; --accent-soft: #f4e7cf; --void: #5a43c4; --void-soft: #e6e1fa;
+  --grid: #e7e5ee; --axis: #c9c6d6;
+  --s1: #2a78d6; --s2: #eb6834;
+  --h0: #ebe9f3; --h1: #86b6ef; --h2: #5598e7; --h3: #256abf; --h4: #104281; --h4-ink: #ffffff;
+  --f-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0d15; --surface: #16141f; --surface-2: #1d1a28; --ink: #ece9f5; --muted: #a39fb9; --faint: #7d7a92; --line: #2b2837;
+    --accent: #f0b85a; --accent-soft: #2c2314; --void: #a592ff; --void-soft: #221d38; --grid: #24212f; --axis: #3a3647;
+    --s1: #3987e5; --s2: #d95926;
+    --h0: #1d1a28; --h1: #184f95; --h2: #256abf; --h3: #3987e5; --h4: #86b6ef; --h4-ink: #0b0b0b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0d15; --surface: #16141f; --surface-2: #1d1a28; --ink: #ece9f5; --muted: #a39fb9; --faint: #7d7a92; --line: #2b2837;
+  --accent: #f0b85a; --accent-soft: #2c2314; --void: #a592ff; --void-soft: #221d38; --grid: #24212f; --axis: #3a3647;
+  --s1: #3987e5; --s2: #d95926;
+  --h0: #1d1a28; --h1: #184f95; --h2: #256abf; --h3: #3987e5; --h4: #86b6ef; --h4-ink: #0b0b0b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+a { color: var(--void); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; line-height: 1.2; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(1.3rem, 2.6vw, 1.7rem); }
+h3 { font-size: 1rem; font-weight: 500; }
+p { margin: 0; }
+.eyebrow { font-family: var(--f-mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.lead { color: var(--muted); max-width: 66ch; }
+.note { font-size: .86rem; color: var(--muted); }
+.sec { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 16px; }
+.sec-head { display: flex; flex-direction: column; gap: 6px; }
+.pill { display: inline-flex; align-items: center; font-family: var(--f-mono); font-size: .7rem; font-weight: 600; letter-spacing: .04em; padding: 2px 8px; border-radius: 99px; white-space: nowrap; color: var(--muted); background: var(--surface-2); vertical-align: 1px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Hero */
+.hero { padding-block: 40px 0; display: flex; flex-direction: column; gap: 16px; }
+.back { font-size: .86rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--accent); }
+.hero h1 { font-size: clamp(1.7rem, 4.6vw, 2.8rem); letter-spacing: -.01em; }
+
+.versus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 720px) { .versus { grid-template-columns: 1fr; } }
+.side { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.side.win { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.side-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.side-h i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.side-h b { font-family: var(--f-display); font-weight: 500; font-size: 1rem; }
+.side-h em { font-style: normal; color: var(--muted); font-size: .86rem; }
+.big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.big strong { font-family: var(--f-display); font-size: clamp(2.4rem, 6vw, 3.4rem); line-height: 1; }
+.big span { color: var(--muted); }
+.dots { display: grid; grid-template-columns: repeat(10, 18px); gap: 7px; }
+.dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--axis); display: block; }
+.dots i.on { background: var(--accent); border-color: var(--accent); }
+.dots i.half { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); border-color: var(--accent); }
+.dots-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+.dots-key span { display: inline-flex; gap: 6px; align-items: center; }
+.dots-key i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--axis); display: inline-block; }
+.dots-key i.on { background: var(--accent); border-color: var(--accent); }
+.side dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: .9rem; border-top: 1px solid var(--line); padding-top: 12px; }
+.side dt { color: var(--muted); }
+.side dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Plain words */
+.plain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .plain { grid-template-columns: 1fr; } }
+.plain div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.plain .k { font-family: var(--f-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
+.plain p { color: var(--muted); font-size: .94rem; }
+.plain strong { color: var(--ink); }
+.warn { border: 1px solid color-mix(in srgb, var(--void) 40%, var(--line)); background: var(--void-soft); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.warn h3 { color: var(--void); }
+.warn p { font-size: .95rem; }
+
+/* Set build */
+.set-build { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.slot { border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-height: 104px; min-width: 0; border: 1px solid var(--line); }
+.slot .nm { font-family: var(--f-display); font-size: .86rem; font-weight: 500; }
+.slot .src { font-size: .82rem; line-height: 1.35; color: var(--muted); }
+.slot .wk { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; margin-top: auto; }
+.slot.cat { background: var(--void-soft); border-color: color-mix(in srgb, var(--void) 35%, var(--line)); }
+.slot.cat .wk { color: var(--void); }
+.slot.drop { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.slot.drop .wk { color: var(--accent); }
+.slot.empty { border-style: dashed; }
+.slot.empty .wk { color: var(--faint); }
+@media (max-width: 640px) { .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .slot { min-height: 0; } }
+.rule3 { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.rule3 th, .rule3 td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.rule3 th { font-family: var(--f-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.rule3 td.n { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rule3 .save { color: var(--accent); font-weight: 600; }
+.rule3 tr.hl td { background: var(--accent-soft); }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+
+/* Calculator */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 28px; }
+@media (max-width: 760px) { .controls { grid-template-columns: 1fr; } }
+.ctl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ctl label { font-size: .86rem; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.ctl label output { font-family: var(--f-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.ctl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ctl small { color: var(--muted); font-size: .78rem; }
+.armor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .armor { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.armor label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); }
+.armor input { font: 600 .95rem var(--f-mono); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.key { width: 18px; height: 2px; border-radius: 2px; display: inline-block; position: relative; }
+.key::after { content: ""; position: absolute; left: 5px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+.legend em { font-style: normal; color: var(--muted); }
+.chart-box { position: relative; }
+.chart-box svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-box svg text { font-family: var(--f-body); font-size: 12px; fill: var(--muted); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .82rem; box-shadow: 0 6px 20px rgba(0,0,0,.12); min-width: 180px; z-index: 2; }
+.tip .tw { font-weight: 600; margin-bottom: 4px; }
+.tip .tr { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; color: var(--muted); }
+.tip .tr b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.tip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.sim-verdict { font-size: .95rem; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+details.tbl summary { cursor: pointer; font-size: .86rem; color: var(--muted); }
+details.tbl table { margin-top: 10px; border-collapse: collapse; font-size: .84rem; width: 100%; }
+details.tbl th, details.tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+details.tbl th:first-child, details.tbl td:first-child { text-align: left; }
+details.tbl th { font-weight: 600; color: var(--muted); font-size: .76rem; }
+.multiples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+@media (max-width: 720px) { .multiples { grid-template-columns: 1fr; } }
+.mult { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mult-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 28px; }
+.mult-h span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: .92rem; }
+.mult-h i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.hm { display: grid; grid-template-columns: 70px repeat(6, minmax(0, 1fr)); gap: 2px; }
+.hm .c { height: 15px; border-radius: 3px; background: var(--h0); display: grid; place-items: center; font-size: .6rem; font-weight: 700; color: var(--h4-ink); line-height: 1; }
+.hm .c[data-p="1"] { background: var(--h1); }
+.hm .c[data-p="2"] { background: var(--h2); }
+.hm .c[data-p="3"] { background: var(--h3); }
+.hm .c[data-p="4"], .hm .c[data-p="5"] { background: var(--h4); }
+.hm .rl, .hm .wl { font-family: var(--f-mono); font-size: .62rem; color: var(--faint); display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.hm .wl { justify-content: center; }
+.hm .gap { grid-column: 1 / -1; height: 4px; }
+.hm-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; color: var(--muted); align-items: center; }
+.hm-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hm-legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-grid; place-items: center; font-style: normal; font-size: .62rem; font-weight: 700; color: var(--h4-ink); }
+button.ghost { font: 500 .8rem var(--f-body); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+button.ghost:hover { color: var(--ink); border-color: var(--muted); }
+.assume { font-size: .86rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+.assume ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+
+/* Rules */
+.rule-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .rule-groups { grid-template-columns: 1fr; } }
+.rg { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rg.main { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.rg.wide { grid-column: 1 / -1; }
+.rg-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rg-h small { color: var(--muted); font-size: .82rem; }
+ol.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+ol.rules li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+ol.rules .no { font-family: var(--f-mono); font-weight: 600; font-size: .82rem; color: var(--accent); background: var(--accent-soft); border-radius: 6px; height: 24px; display: grid; place-items: center; margin-top: 1px; }
+ol.rules b { display: block; font-weight: 600; }
+ol.rules span { color: var(--muted); font-size: .92rem; }
+.rg.main ol.rules, .rg.wide ol.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+@media (max-width: 760px) { .rg.main ol.rules, .rg.wide ol.rules { grid-template-columns: 1fr; } }
+.example { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.example .tok { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; }
+.cands { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.cand { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; font-size: .93rem; }
+.cand .who { font-weight: 600; }
+.cand .why { color: var(--muted); }
+.cand .res { font-family: var(--f-mono); font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+.cand.win .res { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 600px) { .cand { grid-template-columns: minmax(0, 1fr) auto; } .cand .why { grid-column: 1 / -1; grid-row: 2; } }
+button.btn { font: 600 .85rem var(--f-body); color: var(--bg); background: var(--accent); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+button.btn:hover { filter: brightness(1.08); }
+.tips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.tip-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.tip-card p { color: var(--muted); font-size: .93rem; }
+.tip-card strong { color: var(--ink); }
+.sources { font-size: .85rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 20px; }
+.sources ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+</style>
+
+<div class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">Статик · 30 человек · обычка и героик</span>
+    <h1>Сет по кругу или на рандом?</h1>
+    <p class="lead">Мы посчитали тысячу сезонов для рейда из 30 человек: токены падают на тип брони, заряды катализатора у каждого свои. Главный вопрос — у скольких людей будет 4-сет на 3-й неделе.</p>
+  </header>
+
+  <section class="sec" aria-label="Итог на 3-й неделе">
+    <div class="versus">
+      <div class="side win">
+        <div class="side-h"><i style="background:var(--s1)"></i><b>По кругу</b><em>каждому по одному куску</em></div>
+        <div class="big"><strong id="v-rr">27,5</strong><span>из 30 с 4-сетом на 3-й неделе</span></div>
+        <div class="dots" id="dots-rr" aria-hidden="true"></div>
+        <dl>
+          <dt>Ждут 4-сет дольше 4 недель</dt><dd id="w-rr">≈ 1 человек</dd>
+          <dt>С 4-сетом уже на 2-й неделе</dt><dd id="e-rr">≈ 2 человека</dd>
+        </dl>
+      </div>
+      <div class="side">
+        <div class="side-h"><i style="background:var(--s2)"></i><b>Рандом</b><em>ролл как обычно</em></div>
+        <div class="big"><strong id="v-roll">22,5</strong><span>из 30 с 4-сетом на 3-й неделе</span></div>
+        <div class="dots" id="dots-roll" aria-hidden="true"></div>
+        <dl>
+          <dt>Ждут 4-сет дольше 4 недель</dt><dd id="w-roll">≈ 5 человек</dd>
+          <dt>С 4-сетом уже на 2-й неделе</dt><dd id="e-roll">≈ 6 человек</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="dots-key"><span><i class="on"></i>есть 4-сет</span><span><i></i>ещё нет</span><span id="dots-src">Среднее по 1000 сезонов при настройках калькулятора ниже</span></div>
+  </section>
+
+  <section class="sec" id="plain">
+    <div class="sec-head">
+      <span class="eyebrow">Простыми словами</span>
+      <h2>Почему круг выгоднее всем</h2>
+    </div>
+    <div class="plain">
+      <div><span class="k">1 · Свои заряды</span><p>У каждого к 3-й неделе есть <strong>3 заряда катализатора</strong>: стартовый, за рио и заряд 3-й недели. Это 3 куска сета.</p></div>
+      <div><span class="k">2 · Не хватает одного</span><p>Значит, для 4-сета <strong>каждому нужен всего 1 токен из рейда.</strong> Второй и третий токен одному человеку ускоряют только его, и то на неделю.</p></div>
+      <div><span class="k">3 · Рандом тратит токены</span><p>При ролле токен часто уходит тому, у кого уже есть кусок, а соседу по броне не достаётся ничего. Он ждёт до 5-й недели, пока не накопит заряды.</p></div>
+    </div>
+    <div class="warn">
+      <h3>Честно о минусе</h3>
+      <p>При рандоме несколько везунчиков получают 4-сет на неделю раньше, уже на 2-й неделе. По кругу так выходит у 1–2 человек. Зато на 3-й неделе 4-сет есть у 5 человек больше, и почти никто не сидит без сета до 5-й недели.</p>
+    </div>
+    <div class="warn">
+      <h3>Круг работает только с зарядом за рио</h3>
+      <p>Без заряда за рио на 3-й неделе у человека только 2 заряда, и одного токена ему уже мало. Тогда круг почти не лучше рандома. Поэтому заряд за рио (2000 в M+) — обязательная часть плана для всех. Проверь сам: сдвинь ползунок «Сделали заряд за рио» в калькуляторе.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="set">
+    <div class="sec-head">
+      <span class="eyebrow">Как это работает</span>
+      <h2>Как собирается 4-сет к 3-й неделе</h2>
+      <p class="lead">5 сетовых слотов, 2 куска дают первый бонус, 4 — полный. Игрок, которому до 3-й недели достался один токен:</p>
+    </div>
+    <div class="set-build">
+      <div class="slots">
+        <div class="slot cat"><span class="nm">Грудь</span><span class="src">Катализатор, стартовый заряд</span><span class="wk">неделя 1</span></div>
+        <div class="slot cat"><span class="nm">Ноги</span><span class="src">Катализатор, заряд за 2000 рио</span><span class="wk">неделя 1–2</span></div>
+        <div class="slot drop"><span class="nm">Голова</span><span class="src">Токен из рейда по кругу</span><span class="wk">неделя 1–3</span></div>
+        <div class="slot cat"><span class="nm">Кисти</span><span class="src">Катализатор, заряд 3-й недели</span><span class="wk">неделя 3</span></div>
+        <div class="slot empty"><span class="nm">Плечи</span><span class="src">Для бонуса не нужен. Можно добрать позже ради уровня предмета.</span><span class="wk">не обязательно</span></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="rule3">
+        <thead><tr><th>Токенов из рейда</th><th>4-сет на неделе</th><th>Без заряда за рио</th><th>Что даёт этот токен</th></tr></thead>
+        <tbody>
+          <tr><td class="n">0</td><td>5</td><td>7</td><td>—</td></tr>
+          <tr class="hl"><td class="n">1</td><td><strong>3</strong></td><td>5</td><td class="save">−2 недели ожидания</td></tr>
+          <tr><td class="n">2</td><td>2</td><td>3</td><td class="save">−1 неделя</td></tr>
+          <tr><td class="n">3</td><td>1</td><td>1</td><td class="save">−1 неделя</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Заряды: старт на 1-й неделе, потом каждые 2 недели (3-я, 5-я, 7-я), плюс один разовый за рейтинг M+. Расписание 3 сезона сверим на ПТР.</p>
+  </section>
+
+  <section class="sec" id="sim">
+    <div class="sec-head">
+      <span class="eyebrow">Калькулятор</span>
+      <h2>Подставь свой рейд</h2>
+      <p class="lead">Каждый раз калькулятор разыгрывает 1000 сезонов: какой броне выпал токен, в какой слот и кому достался. Ниже — средние значения.</p>
+    </div>
+    <div class="sim">
+      <div class="armor">
+        <label for="g0">Ткань<input type="number" id="g0" min="0" max="15" value="7"></label>
+        <label for="g1">Кожа<input type="number" id="g1" min="0" max="15" value="8"></label>
+        <label for="g2">Кольчуга<input type="number" id="g2" min="0" max="15" value="6"></label>
+        <label for="g3">Латы<input type="number" id="g3" min="0" max="15" value="9"></label>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <label for="tok-n">Токенов с обычки за неделю <output id="out-n">10</output></label>
+          <input type="range" id="tok-n" min="2" max="16" step="1" value="10">
+          <small>Полная зачистка: 5 боссов с сетом, примерно по 2 токена на 30 человек.</small>
+        </div>
+        <div class="ctl">
+          <label for="tok-h">Токенов с героика за неделю <output id="out-h">4</output></label>
+          <input type="range" id="tok-h" min="0" max="12" step="1" value="4">
+          <small>Героик даётся трудно: 4 — это примерно 2 убитых босса с сетом.</small>
+        </div>
+        <div class="ctl">
+          <label for="ach">Сделали заряд за рио <output id="out-a">100%</output></label>
+          <input type="range" id="ach" min="0" max="100" step="10" value="100">
+          <small>Доля рейда с 2000 рио ко 2-й неделе.</small>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="key" style="background:var(--s1)"></i>По кругу <em>— каждому по куску</em></span>
+        <span><i class="key" style="background:var(--s2)"></i>Рандом <em>— ролл как обычно</em></span>
+      </div>
+      <div class="chart-box">
+        <svg id="chart" viewBox="0 0 640 270" role="img" aria-labelledby="chart-title"><title id="chart-title">Сколько человек с 4-сетом по неделям: по кругу и рандом</title></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p class="sim-verdict" id="sim-verdict"></p>
+      <details class="tbl">
+        <summary>Таблица значений</summary>
+        <div style="overflow-x:auto"><table id="data-table"></table></div>
+      </details>
+
+      <div class="sec-head">
+        <h3>Один разыгранный сезон: у кого сколько кусков</h3>
+        <p class="note">Строка — игрок, столбец — неделя, ✓ — 4-сет. Игроки сгруппированы по броне.</p>
+      </div>
+      <div class="hm-legend">
+        <span><i style="background:var(--h0)"></i>0</span>
+        <span><i style="background:var(--h1)"></i>1</span>
+        <span><i style="background:var(--h2)"></i>2</span>
+        <span><i style="background:var(--h3)"></i>3</span>
+        <span><i style="background:var(--h4)">✓</i>4 и больше</span>
+        <span>сетовых кусков надето</span>
+      </div>
+      <div class="multiples" id="multiples"></div>
+
+      <div class="assume">
+        <b>Как считали</b>
+        <ul>
+          <li>Токен падает на тип брони. Чем больше людей в броне, тем чаще падает её токен. Слот токена случайный.</li>
+          <li>Токен может взять только тот, у кого этот слот ещё пустой. Это касается и ролла, и круга.</li>
+          <li>Рандом: токен уходит случайному из тех, кому нужен слот. Круг: тому, у кого меньше всего токенов из рейда.</li>
+          <li>Катализатор каждый тратит сам после рейда, на свободные слоты, пока не будет 4 куска.</li>
+          <li>Число токенов за неделю — наша оценка. Подставь свои цифры после первых рейдов.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="rules">
+    <div class="sec-head">
+      <span class="eyebrow">Правила</span>
+      <h2>Правила лута</h2>
+      <p class="lead">Номера удобно называть в рейде: «по правилу 1 токен уходит паладину».</p>
+    </div>
+    <div class="rule-groups">
+      <div class="rg main">
+        <div class="rg-h"><h3>Сет: голова, плечи, грудь, кисти, ноги</h3><small>вместо ролла на токены</small></div>
+        <ol class="rules">
+          <li><span class="no">1</span><div><b>Круг по сету</b><span>Токен получает тот, у кого меньше всего сетовых кусков из рейда и хранилища. Считаем среди своей брони и только тех, кому нужен этот слот.</span></div></li>
+          <li><span class="no">2</span><div><b>Ничья</b><span>Тому, кому токен сразу закрывает 4-сет. Если таких несколько или нет никого — /roll.</span></div></li>
+          <li><span class="no">3</span><div><b>Собрал 4 — пропусти</b><span>С 4-сетом выходишь из круга, пока 4-сет не соберут все в твоей броне.</span></div></li>
+          <li><span class="no">4</span><div><b>Заряд за рио — у всех</b><span>2000 рио в первые 2 недели. Без этого заряда круг не успевает к 3-й неделе.</span></div></li>
+          <li><span class="no">5</span><div><b>Катализатор — после рейда</b><span>Не тратим заряды до рейда, чтобы не занять слот, в который может упасть токен. Лучше на слоты с последних боссов.</span></div></li>
+          <li><span class="no">6</span><div><b>Универсальный токен</b><span>С последнего босса, подходит в любой слот. Отдаём тому, кому он закрывает 4-сет.</span></div></li>
+          <li><span class="no">7</span><div><b>Героик после 4-сета</b><span>Когда у всех есть 4-сет, героические токены идут таким же кругом: это апгрейд по уровню предмета.</span></div></li>
+        </ol>
+      </div>
+      <div class="rg">
+        <div class="rg-h"><h3>Крупное: триньки и оружие</h3><small>самые большие прибавки</small></div>
+        <ol class="rules">
+          <li><span class="no">8</span><div><b>Только по пользе</b><span>Тем, кому это заметный апгрейд по симу Raidbots (Droptimizer) или лучший предмет для спека.</span></div></li>
+          <li><span class="no">9</span><div><b>Очередь</b><span>Среди них — у кого меньше крупных предметов за сезон. Ничья — /roll.</span></div></li>
+        </ol>
+      </div>
+      <div class="rg">
+        <div class="rg-h"><h3>Остальное</h3><small>кольца, шея, плащ, наручи, пояс, ботинки</small></div>
+        <ol class="rules">
+          <li><span class="no">10</span><div><b>Обычный ролл</b><span>Основной спек, потом офф-спек, потом трансмог.</span></div></li>
+        </ol>
+      </div>
+      <div class="rg wide">
+        <div class="rg-h"><h3>Общие правила</h3></div>
+        <ol class="rules">
+          <li><span class="no">11</span><div><b>Выиграл ролл — передай по правилам</b><span>Сетовый токен ролят все в броне, а победитель передаёт его по кругу. Если передать не получается, предмет остаётся и засчитывается.</span></div></li>
+          <li><span class="no">12</span><div><b>Не был в рейде</b><span>В этот вечер не участвуешь, но место в очереди сохраняется.</span></div></li>
+          <li><span class="no">13</span><div><b>Всё записываем</b><span>Таблица лута видна всем. Споры — после рейда, последнее слово за РЛом.</span></div></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="example">
+      <div class="rg-h"><h3>Пример вечера</h3><span class="tok"><span class="pill">латы</span> токен на кисти</span></div>
+      <div class="cands">
+        <div class="cand"><span class="who">Воин</span><span class="why">1 токен из рейда уже есть. Сначала те, у кого 0.</span><span class="res">ждёт</span></div>
+        <div class="cand win"><span class="who">Паладин</span><span class="why">0 токенов, слот кистей свободен.</span><span class="res">получает · правило 1</span></div>
+        <div class="cand"><span class="who">Рыцарь смерти</span><span class="why">0 токенов, но кисти уже сделаны катализатором.</span><span class="res">слот занят</span></div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="sec" id="better">
+    <div class="sec-head">
+      <span class="eyebrow">Советы</span>
+      <h2>Чтобы круг работал</h2>
+    </div>
+    <div class="tips">
+      <div class="tip-card"><h3>Таблица на виду</h3><p>Ведите простую таблицу: игрок, броня, сколько токенов получил. <strong>Тогда в рейде за 5 секунд видно, чья очередь,</strong> и никто не спорит.</p></div>
+      <div class="tip-card"><h3>Не спешить с катализатором</h3><p>Если сделать катализатором голову, а потом выпадет токен на голову, он пропадёт. <strong>Заряды — после рейда.</strong></p></div>
+      <div class="tip-card"><h3>Оружие и триньки</h3><p>Обычно именно они дают самую большую прибавку. Кольца и шея — в основном вторичные характеристики, их проще добрать в M+ и хранилище.</p></div>
+      <div class="tip-card"><h3>Обновите цифры после 2 недель</h3><p>Запишите, сколько токенов реально упало, и подставьте в калькулятор. Это покажет статику, что круг работает именно у вас.</p></div>
+    </div>
+  </section>
+
+  <footer class="sources">
+    <span>Механики катализатора и токенов взяты из 2 сезона Midnight. Для 3 сезона проверим на ПТР.</span>
+    <ul>
+      <li><a href="https://www.icy-veins.com/wow/news/your-catalyst-gear-keeps-its-stats-and-cantrips-in-wow-midnight-season-2/" target="_blank" rel="noopener">Icy Veins: катализатор во 2 сезоне Midnight</a></li>
+      <li><a href="https://expcarry.com/fr/wow-midnight-season-2-catalyst-guide" target="_blank" rel="noopener">ExpCarry: заряды катализатора и достижение</a></li>
+      <li><a href="https://expcarry.com/venomous-abyss-tier-tokens-bosses-armor-slots" target="_blank" rel="noopener">ExpCarry: токены по броне и боссам</a></li>
+      <li><a href="https://www.method.gg/guides/where-to-hand-in-chiming-void-curio-omni-tokens-in-midnight-season-1" target="_blank" rel="noopener">Method: универсальные токены</a></li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var WEEKS = 6, RUNS = 1000;
+  var NAMES = ['Ткань', 'Кожа', 'Кольчуга', 'Латы'];
+  var S = [{ id: 'rr', name: 'По кругу', color: 'var(--s1)' }, { id: 'roll', name: 'Рандом', color: 'var(--s2)' }];
+  var $ = function (id) { return document.getElementById(id); };
+  var seed = 3, last = null, timer = null;
+
+  function fmt(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+  function people(x) {
+    var n = Math.round(x);
+    var w = (n % 10 === 1 && n % 100 !== 11) ? 'человек' : 'человек';
+    return '≈ ' + n + ' ' + w;
+  }
+  function rngFrom(a) {
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function charges(w, ach) { return Math.ceil(w / 2) + (ach && w >= 2 ? 1 : 0); }
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+
+  function runOnce(strat, groups, tokens, achShare, rng) {
+    var P = [], total = 0, g, i, w, t;
+    for (g = 0; g < 4; g++) { total += groups[g]; for (i = 0; i < groups[g]; i++) P.push({ g: g, slots: [0, 0, 0, 0, 0], drops: 0, used: 0, ach: false }); }
+    var nAch = Math.round(achShare * P.length), idx = P.map(function (_, k) { return k; });
+    for (i = idx.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp; }
+    for (i = 0; i < nAch; i++) P[idx[i]].ach = true;
+    var out = [];
+    for (w = 1; w <= WEEKS; w++) {
+      for (t = 0; t < tokens && total > 0; t++) {
+        var r = rng() * total; g = 0; while (r >= groups[g]) { r -= groups[g]; g++; }
+        var s = Math.floor(rng() * 5), cand = [];
+        for (i = 0; i < P.length; i++) if (P[i].g === g && !P[i].slots[s]) cand.push(P[i]);
+        if (!cand.length) continue;
+        var pick;
+        if (strat === 'rr') {
+          var pool = cand.filter(function (p) { return p.drops + charges(w, p.ach) < 4; });
+          if (!pool.length) pool = cand;
+          var m = Math.min.apply(null, pool.map(function (p) { return p.drops; }));
+          pool = pool.filter(function (p) { return p.drops === m; });
+          var comp = pool.filter(function (p) { return p.drops + 1 + charges(w, p.ach) >= 4; });
+          if (comp.length) pool = comp;
+          pick = pool[Math.floor(rng() * pool.length)];
+        } else pick = cand[Math.floor(rng() * cand.length)];
+        pick.slots[s] = 1; pick.drops++;
+      }
+      for (i = 0; i < P.length; i++) {
+        var p = P[i], ch = charges(w, p.ach);
+        while (p.used < ch && sum(p.slots) < 4) { p.slots[p.slots.indexOf(0)] = 1; p.used++; }
+      }
+      out.push(P.map(function (p) { return sum(p.slots); }));
+    }
+    return out;
+  }
+
+  function compute() {
+    var groups = [0, 1, 2, 3].map(function (k) { var v = Math.max(0, Math.min(15, Math.round(+$('g' + k).value || 0))); return v; });
+    var N = sum(groups), tokens = +$('tok-n').value + +$('tok-h').value, ach = +$('ach').value / 100;
+    var res = {};
+    S.forEach(function (s, si) {
+      var rng = rngFrom(1000 + si), avg = [], late = 0, early = 0, k, r;
+      for (k = 0; k < WEEKS; k++) avg.push(0);
+      for (r = 0; r < RUNS; r++) {
+        var o = runOnce(s.id, groups, tokens, ach, rng);
+        for (k = 0; k < WEEKS; k++) avg[k] += o[k].filter(function (x) { return x >= 4; }).length;
+        late += o[3].filter(function (x) { return x < 4; }).length;
+        early += o[1].filter(function (x) { return x >= 4; }).length;
+      }
+      res[s.id] = { c: avg.map(function (v) { return v / RUNS; }), late: late / RUNS, early: early / RUNS,
+        sample: runOnce(s.id, groups, tokens, ach, rngFrom(seed * 7 + si)) };
+    });
+    return { N: N, groups: groups, tokens: tokens, ach: ach, res: res };
+  }
+
+  function dots(el, val, N) {
+    var html = '', full = Math.floor(val + 0.25), half = (val - full) >= 0.25 && full < N;
+    for (var i = 0; i < N; i++) html += '<i class="' + (i < full ? 'on' : (i === full && half ? 'half' : '')) + '"></i>';
+    el.innerHTML = html;
+  }
+
+  function drawHero(d) {
+    var r = d.res;
+    $('v-rr').textContent = fmt(r.rr.c[2]); $('v-roll').textContent = fmt(r.roll.c[2]);
+    document.querySelectorAll('.big span').forEach(function (s) { s.textContent = 'из ' + d.N + ' с 4-сетом на 3-й неделе'; });
+    dots($('dots-rr'), r.rr.c[2], d.N); dots($('dots-roll'), r.roll.c[2], d.N);
+    $('w-rr').textContent = people(r.rr.late); $('w-roll').textContent = people(r.roll.late);
+    $('e-rr').textContent = people(r.rr.early); $('e-roll').textContent = people(r.roll.early);
+    var win = r.rr.c[2] >= r.roll.c[2];
+    document.querySelectorAll('.side')[0].classList.toggle('win', win);
+    document.querySelectorAll('.side')[1].classList.toggle('win', !win);
+  }
+
+  // chart
+  var svg = $('chart'), tip = $('tip'), W = 640, H = 270, M = { l: 40, r: 18, t: 14, b: 40 }, NS = 'http://www.w3.org/2000/svg', hoverWeek = null;
+  function el(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+  function xs(w) { return M.l + (w - 1) / (WEEKS - 1) * (W - M.l - M.r); }
+  function ys(v, N) { return M.t + (1 - v / Math.max(1, N)) * (H - M.t - M.b); }
+  function drawChart(d) {
+    var N = d.N, res = d.res;
+    while (svg.lastChild && svg.lastChild.nodeName !== 'title') svg.removeChild(svg.lastChild);
+    var step = N > 20 ? 10 : (N > 10 ? 5 : 2), ticks = [];
+    for (var v = 0; v <= N; v += step) ticks.push(v);
+    if (ticks[ticks.length - 1] !== N) { if (N - ticks[ticks.length - 1] < step * 0.5) ticks[ticks.length - 1] = N; else ticks.push(N); }
+    var g = el('g', {}, svg);
+    ticks.forEach(function (v) {
+      var y = ys(v, N);
+      el('line', { x1: M.l, x2: W - M.r, y1: y, y2: y, stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }, g);
+      el('text', { x: M.l - 8, y: y + 4, 'text-anchor': 'end' }, g).textContent = v;
+    });
+    for (var w = 1; w <= WEEKS; w++) el('text', { x: xs(w), y: H - M.b + 18, 'text-anchor': 'middle' }, g).textContent = w;
+    el('text', { x: (M.l + W - M.r) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 11 }, g).textContent = 'Неделя сезона';
+    var cross = el('line', { x1: 0, x2: 0, y1: M.t, y2: H - M.b, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' }, svg);
+    ['roll', 'rr'].forEach(function (id) {
+      var s = S.filter(function (x) { return x.id === id; })[0], c = res[id].c, path = '';
+      c.forEach(function (v, i) { path += (i ? 'L' : 'M') + xs(i + 1).toFixed(1) + ' ' + ys(v, N).toFixed(1); });
+      el('path', { d: path, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      c.forEach(function (v, i) { el('circle', { cx: xs(i + 1), cy: ys(v, N), r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }, svg); });
+    });
+    // direct label at week 3 (the story point)
+    var y3a = ys(res.rr.c[2], N), y3b = ys(res.roll.c[2], N);
+    if (Math.abs(y3a - y3b) > 14) {
+      el('text', { x: xs(3) + 10, y: y3a - 8, fill: 'var(--ink)', 'font-weight': 600 }, svg).textContent = fmt(res.rr.c[2]) + ' по кругу';
+      el('text', { x: xs(3) + 10, y: y3b + 18, fill: 'var(--ink)', 'font-weight': 600 }, svg).textContent = fmt(res.roll.c[2]) + ' рандом';
+    }
+    var hit = el('rect', { x: M.l - 20, y: 0, width: W - M.l - M.r + 40, height: H, fill: 'transparent', tabindex: '0', 'aria-label': 'Значения по неделям: наведите или используйте стрелки' }, svg);
+    function show(w) {
+      hoverWeek = w; cross.setAttribute('x1', xs(w)); cross.setAttribute('x2', xs(w)); cross.setAttribute('visibility', 'visible');
+      var h = '<div class="tw">Неделя ' + w + ' · с 4-сетом</div>';
+      S.forEach(function (s) { h += '<div class="tr"><span class="dot" style="background:' + s.color + '"></span><span>' + s.name + '</span><b>' + fmt(res[s.id].c[w - 1]) + ' из ' + N + '</b></div>'; });
+      tip.innerHTML = h; tip.hidden = false;
+      var rect = svg.getBoundingClientRect(), px = xs(w) / W * rect.width, tw = tip.offsetWidth;
+      var left = px + 14; if (left + tw > rect.width) left = px - tw - 14; if (left < 0) left = 0;
+      tip.style.left = left + 'px'; tip.style.top = '8px';
+    }
+    function hide() { hoverWeek = null; cross.setAttribute('visibility', 'hidden'); tip.hidden = true; }
+    function fromE(e) { var rect = svg.getBoundingClientRect(), x = (e.clientX - rect.left) / rect.width * W; return Math.max(1, Math.min(WEEKS, Math.round((x - M.l) / (W - M.l - M.r) * (WEEKS - 1)) + 1)); }
+    hit.addEventListener('pointermove', function (e) { show(fromE(e)); });
+    hit.addEventListener('pointerdown', function (e) { show(fromE(e)); });
+    hit.addEventListener('pointerleave', hide);
+    hit.addEventListener('blur', hide);
+    hit.addEventListener('focus', function () { show(hoverWeek || 3); });
+    hit.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var w = hoverWeek || 1; show(e.key === 'ArrowRight' ? Math.min(WEEKS, w + 1) : Math.max(1, w - 1)); }
+      else if (e.key === 'Escape') hide();
+    });
+  }
+
+  function drawVerdict(d) {
+    var a = d.res.rr, b = d.res.roll, diff = a.c[2] - b.c[2], parts = [];
+    if (diff >= 0.5) parts.push('На 3-й неделе по кругу 4-сет есть у ' + fmt(diff) + ' человек больше, чем при рандоме.');
+    else if (diff <= -0.5) parts.push('При таких настройках рандом на 3-й неделе даже немного впереди (на ' + fmt(-diff) + ' чел.).');
+    else parts.push('При таких настройках на 3-й неделе разницы почти нет.');
+    var dl = b.late - a.late;
+    if (dl >= 0.5) parts.push('Без сета после 4-й недели остаются ' + fmt(a.late) + ' чел. против ' + fmt(b.late) + '.');
+    if (d.ach < 0.8) parts.push('Часть рейда без заряда за рио, поэтому одного токена многим уже мало. Верни ползунок на 100%, чтобы увидеть разницу.');
+    else if (d.tokens < 8) parts.push('Токенов мало, поэтому сет у многих всё равно соберётся только на 5-й неделе за счёт своих зарядов.');
+    $('sim-verdict').textContent = parts.join(' ');
+  }
+
+  function drawTable(d) {
+    var h = '<thead><tr><th>С 4-сетом, в среднем</th>';
+    for (var w = 1; w <= WEEKS; w++) h += '<th>Нед. ' + w + '</th>';
+    h += '</tr></thead><tbody>';
+    S.forEach(function (s) { h += '<tr><td>' + s.name + '</td>'; d.res[s.id].c.forEach(function (v) { h += '<td>' + fmt(v) + '</td>'; }); h += '</tr>'; });
+    $('data-table').innerHTML = h + '</tbody>';
+  }
+
+  function drawMultiples(d) {
+    var html = '';
+    S.forEach(function (s, si) {
+      var o = d.res[s.id].sample;
+      html += '<div class="mult"><div class="mult-h"><span><i style="background:' + s.color + '"></i>' + s.name + '</span>' + (si === 1 ? '<button class="ghost" type="button" id="reroll">Разыграть другой сезон</button>' : '') + '</div>';
+      html += '<div class="hm" role="table" aria-label="' + s.name + ': сетовые куски по неделям"><span></span>';
+      for (var w = 1; w <= WEEKS; w++) html += '<span class="wl">' + w + '</span>';
+      var i = 0;
+      d.groups.forEach(function (n, g) {
+        if (!n) return;
+        html += '<span class="gap"></span>';
+        for (var k = 0; k < n; k++, i++) {
+          html += '<span class="rl">' + (k === 0 ? NAMES[g] : '') + '</span>';
+          for (w = 1; w <= WEEKS; w++) {
+            var p = o[w - 1][i];
+            html += '<span class="c" data-p="' + p + '" title="' + NAMES[g] + ', игрок ' + (k + 1) + ', неделя ' + w + ': ' + p + ' из 5">' + (p >= 4 ? '✓' : '') + '</span>';
+          }
+        }
+      });
+      html += '</div></div>';
+    });
+    $('multiples').innerHTML = html;
+    var b = $('reroll');
+    if (b) b.addEventListener('click', function () {
+      seed++;
+      var tok = last.tokens, ach = last.ach;
+      S.forEach(function (s, si) { last.res[s.id].sample = runOnce(s.id, last.groups, tok, ach, rngFrom(seed * 7 + si)); });
+      drawMultiples(last);
+      var nb = $('reroll'); if (nb) nb.focus();
+    });
+  }
+
+  function update() {
+    $('out-n').textContent = $('tok-n').value; $('out-h').textContent = $('tok-h').value; $('out-a').textContent = $('ach').value + '%';
+    last = compute();
+    if (!last.N) return;
+    drawHero(last); drawChart(last); drawVerdict(last); drawTable(last); drawMultiples(last);
+  }
+  function schedule() {
+    $('out-n').textContent = $('tok-n').value; $('out-h').textContent = $('tok-h').value; $('out-a').textContent = $('ach').value + '%';
+    clearTimeout(timer); timer = setTimeout(update, 120);
+  }
+  ['tok-n', 'tok-h', 'ach', 'g0', 'g1', 'g2', 'g3'].forEach(function (id) { $(id).addEventListener('input', schedule); });
+  update();
+
+})();
+</script>
+
+</body></html>
